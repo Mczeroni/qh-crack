@@ -1,100 +1,128 @@
 #!/bin/bash
-# Shouko auto installer (main đã patch, bỏ qua key đăng nhập)
-# Chạy:
+# qh-crack — Shouko tool one-shot installer (main da patch, bo qua key dang nhap)
+# Chay tren Termux:
+#   . <(curl -fsSL https://github.com/Mczeroni/qh-crack/raw/main/install.sh)
+# hoac:
 #   . <(curl -fsSL https://raw.githubusercontent.com/Mczeroni/qh-crack/main/install.sh)
+# hoac (jsDelivr, ngan hon):
+#   . <(curl -fsSL https://cdn.jsdelivr.net/gh/Mczeroni/qh-crack@main/install.sh)
 
-_shouko_download() {
-	# $1 = tên file, $2 = file đích
-	curl -fsSL --retry 3 "https://raw.githubusercontent.com/Mczeroni/qh-crack/main/output/store/$1" -o "$2" 2>/dev/null && return 0
-	curl -fsSL --retry 3 "https://cdn.jsdelivr.net/gh/Mczeroni/qh-crack@main/output/store/$1" -o "$2"
+QH_REPO="Mczeroni/qh-crack"
+QH_BRANCH="main"
+QH_STORE="output/store"
+QH_DIR="$HOME/caylapbu"
+QH_PKG="com.quanghuy.rejoin"
+
+# Thu lan luot 3 duong dan: github /raw/ (theo redirect), raw.githubusercontent, jsDelivr.
+qh_download() {
+	local name="$1" out="$2" url
+	for url in \
+		"https://github.com/$QH_REPO/raw/$QH_BRANCH/$QH_STORE/$name" \
+		"https://raw.githubusercontent.com/$QH_REPO/$QH_BRANCH/$QH_STORE/$name" \
+		"https://cdn.jsdelivr.net/gh/$QH_REPO@$QH_BRANCH/$QH_STORE/$name"; do
+		if curl -fsSL -L --connect-timeout 15 --retry 3 "$url" -o "$out" 2>/dev/null && [ -s "$out" ]; then
+			return 0
+		fi
+		rm -f "$out" 2>/dev/null
+	done
+	return 1
 }
 
-_shouko_install() {
-	local ARCH DIR PKG CMP
-	DIR="$HOME/caylapbu"
+qh_root() {
+	if [ "$(id -u 2>/dev/null)" = "0" ]; then
+		sh -c "$1"
+	else
+		su -c "$1"
+	fi
+}
 
-	ARCH="$(dpkg --print-architecture 2>/dev/null || true)"
-	if [ -z "$ARCH" ]; then
-		ARCH="$(getprop ro.product.cpu.abi 2>/dev/null || true)"
-	fi
-	if [ -z "$ARCH" ]; then
-		ARCH="$(uname -m 2>/dev/null || true)"
-	fi
-	case "$ARCH" in
-		aarch64|arm64|arm64-v8a)
-			ARCH="aarch64"
-			;;
-		arm|armhf|armv7|armv7a|armv7l|armv8l|armeabi-v7a|armeabi)
-			ARCH="arm"
-			;;
-		x86_64|amd64)
-			ARCH="x86_64"
-			;;
-		i686|i386|i586|x86)
-			ARCH="i686"
-			;;
-		*)
-			echo "[!] Khong ho tro kien truc: $ARCH"
-			return 1
-			;;
+qh_has_root() {
+	[ "$(id -u 2>/dev/null)" = "0" ] || command -v su >/dev/null 2>&1
+}
+
+qh_detect_arch() {
+	local raw
+	raw="$(dpkg --print-architecture 2>/dev/null || true)"
+	[ -z "$raw" ] && raw="$(getprop ro.product.cpu.abi 2>/dev/null || true)"
+	[ -z "$raw" ] && raw="$(uname -m 2>/dev/null || true)"
+	case "$raw" in
+		aarch64|arm64|arm64-v8a)        echo "aarch64" ;;
+		arm|armhf|armv7|armv7a|armv7l|armv8l|armeabi-v7a|armeabi) echo "arm" ;;
+		x86_64|amd64)                   echo "x86_64" ;;
+		i686|i386|i586|x86)             echo "i686" ;;
+		*) echo "" ;;
 	esac
+}
+
+qh_install() {
+	local ARCH DIR PKG CMP
+	DIR="$QH_DIR"
+	PKG="$QH_PKG"
+
+	ARCH="$(qh_detect_arch)"
+	if [ -z "$ARCH" ]; then
+		echo "[!] Khong ho tro kien truc nay."
+		return 1
+	fi
 	echo "[*] Kien truc: $ARCH"
 
-	# Chuẩn bị Termux giống concac.sh gốc
-	cd "$HOME" || return 1
-	if [ -e "$HOME/storage" ]; then
-		rm -rf "$HOME/storage"
+	# curl co san trong bootstrap Termux; neu thieu thi cai.
+	if ! command -v curl >/dev/null 2>&1; then
+		echo "[*] Dang cai curl..."
+		pkg install -y curl >/dev/null 2>&1 || true
+		if ! command -v curl >/dev/null 2>&1; then
+			echo "[!] Khong tim thay curl."
+			return 1
+		fi
 	fi
-	termux-setup-storage
-	yes | pkg update
-	. <(curl -fsSL https://cdn.quanghuynopro.com/store/termux-change-repo.sh)
-	yes | pkg upgrade
-	yes | pkg install -y git curl
 
-	# Tải tool đã patch
-	mkdir -p "$DIR"
+	# Chuan bi Termux giong concac.sh goc, khong lam chet script neu loi.
+	if command -v termux-setup-storage >/dev/null 2>&1; then
+		[ -e "$HOME/storage" ] && rm -rf "$HOME/storage" 2>/dev/null
+		termux-setup-storage </dev/null >/dev/null 2>&1 || true
+	fi
+	if command -v pkg >/dev/null 2>&1; then
+		export DEBIAN_FRONTEND=noninteractive
+		echo "[*] Dang cap nhat Termux..."
+		yes | pkg update >/dev/null 2>&1 || true
+		. <(curl -fsSL -L --connect-timeout 15 https://cdn.quanghuynopro.com/store/termux-change-repo.sh 2>/dev/null) >/dev/null 2>&1 || true
+		yes | pkg upgrade -y >/dev/null 2>&1 || true
+		yes | pkg install -y git curl >/dev/null 2>&1 || true
+	fi
+
+	# Tai tool da patch.
+	mkdir -p "$DIR" || return 1
 	echo "[*] Dang tai tool (main/agent/app)..."
 	pkill -f "$DIR/main" 2>/dev/null || true
 	pkill -f "$DIR/agent" 2>/dev/null || true
 
-	if ! _shouko_download "main.$ARCH" "$DIR/main.tmp"; then
-		echo "[!] Tai main that bai"
+	if ! qh_download "main.$ARCH" "$DIR/main.tmp"; then
+		echo "[!] Tai main that bai."
 		return 1
 	fi
-	if ! _shouko_download "agent.$ARCH" "$DIR/agent.tmp"; then
-		echo "[!] Tai agent that bai"
+	if ! qh_download "agent.$ARCH" "$DIR/agent.tmp"; then
+		echo "[!] Tai agent that bai."
 		return 1
 	fi
-	if ! _shouko_download "app.apk" "$DIR/app.apk.tmp"; then
-		echo "[!] Tai app.apk that bai"
+	if ! qh_download "app.apk" "$DIR/app.apk.tmp"; then
+		echo "[!] Tai app.apk that bai."
 		return 1
 	fi
-	mv "$DIR/main.tmp" "$DIR/main"
-	mv "$DIR/agent.tmp" "$DIR/agent"
-	mv "$DIR/app.apk.tmp" "$DIR/app.apk"
+	mv -f "$DIR/main.tmp" "$DIR/main"
+	mv -f "$DIR/agent.tmp" "$DIR/agent"
+	mv -f "$DIR/app.apk.tmp" "$DIR/app.apk"
 	chmod 755 "$DIR/main" "$DIR/agent"
 
-	# Cài app agent (nếu có root)
-	if [ "$(id -u)" = "0" ]; then
-		_shouko_root() { sh -c "$1"; }
-		_shouko_has_root=1
-	elif command -v su >/dev/null 2>&1; then
-		_shouko_root() { su -c "$1"; }
-		_shouko_has_root=1
-	else
-		_shouko_has_root=0
-	fi
-
-	PKG="com.quanghuy.rejoin"
-	if [ "$_shouko_has_root" = "1" ]; then
-		if ! _shouko_root "pm list packages $PKG" 2>/dev/null | grep -q "package:$PKG"; then
+	# Cai app agent (neu co root).
+	if qh_has_root; then
+		if ! qh_root "pm list packages $PKG" 2>/dev/null | grep -q "package:$PKG"; then
 			echo "[*] Dang cai agent app..."
-			_shouko_root "pm install -r $DIR/app.apk" || true
+			qh_root "pm install -r $DIR/app.apk" >/dev/null 2>&1 || true
 		fi
-		CMP="$(_shouko_root "cmd package resolve-activity --brief $PKG" 2>/dev/null | tail -n 1)"
+		CMP="$(qh_root "cmd package resolve-activity --brief $PKG" 2>/dev/null | tail -n 1)"
 		if echo "$CMP" | grep -q "/"; then
 			echo "[*] Dang mo agent app..."
-			_shouko_root "am start -n $CMP" >/dev/null 2>&1 || true
+			qh_root "am start -n $CMP" >/dev/null 2>&1 || true
 		fi
 	else
 		echo "[!] Khong co root, bo qua cai app agent."
@@ -106,5 +134,5 @@ _shouko_install() {
 	"$DIR/main"
 }
 
-_shouko_install
-unset -f _shouko_install _shouko_download _shouko_root 2>/dev/null || true
+qh_install
+unset -f qh_install qh_download qh_root qh_has_root qh_detect_arch 2>/dev/null || true
