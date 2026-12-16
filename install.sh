@@ -14,6 +14,12 @@ _shouko_install() {
 	DIR="$HOME/caylapbu"
 
 	ARCH="$(dpkg --print-architecture 2>/dev/null || true)"
+	if [ -z "$ARCH" ]; then
+		ARCH="$(getprop ro.product.cpu.abi 2>/dev/null || true)"
+	fi
+	if [ -z "$ARCH" ]; then
+		ARCH="$(uname -m 2>/dev/null || true)"
+	fi
 	case "$ARCH" in
 		aarch64|arm64|arm64-v8a)
 			ARCH="aarch64"
