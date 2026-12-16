@@ -1,0 +1,55 @@
+Manifest-Version: 1.0
+Built-By: Signflinger
+Created-By: Android Gradle 8.3.2
+
+Name: AndroidManifest.xml
+SHA-256-Digest: rYGwH4SJO17x5j19M0wAUyfjfpxY96jEL6Co4iCVfYE=
+
+Name: META-INF/com/android/build/gradle/app-metadata.properties
+SHA-256-Digest: TLBrjj10q5A62xKA53ppp1nf9QEFvgCK24K2ew1AjB0=
+
+Name: META-INF/version-control-info.textproto
+SHA-256-Digest: veSxwKeZrA4kuFESKBvDauISFe/OQgmywZcbHvuhmcI=
+
+Name: classes.dex
+SHA-256-Digest: /z0H40ti3u6kGARz10mALPPfdeTm25ExLkbY34hKuPk=
+
+Name: kotlin/annotation/annotation.kotlin_builtins
+SHA-256-Digest: 98k+cGfKErqbPZTG5UDkwjy2/djJr/cEtVPKumUPw1c=
+
+Name: kotlin/collections/collections.kotlin_builtins
+SHA-256-Digest: U5uFwkA/bvBjgWGtmd97ESVkEulBEzXtLqOTGj79fHY=
+
+Name: kotlin/coroutines/coroutines.kotlin_builtins
+SHA-256-Digest: WabWMrip9duibyponDhl4ZU1HffDwIqhZp/g35+euIM=
+
+Name: kotlin/internal/internal.kotlin_builtins
+SHA-256-Digest: DDrUFnIknBLnN97vwYS9n9uXDdLxEwJDy+cOx1zIleY=
+
+Name: kotlin/kotlin.kotlin_builtins
+SHA-256-Digest: 9J/OIwngx9divFWgDkG5c/xibLNLyvTq9fmTwnc/VBA=
+
+Name: kotlin/ranges/ranges.kotlin_builtins
+SHA-256-Digest: M1GCyseFH4A5FsPHsXHR+WJ/VUZSj7PHxOCrD4ufzVM=
+
+Name: kotlin/reflect/reflect.kotlin_builtins
+SHA-256-Digest: CfYev4QzIIHgKT80irDvPxg18jpRcRoNbU73/U7Iudc=
+
+Name: res/9w.png
+SHA-256-Digest: UJUznfR7bv73kmTENBHYkBh9sNAibHkMp8GfS/peuXs=
+
+Name: res/FS.png
+SHA-256-Digest: z4h0aia1qOqPgs9dR2zrwPszFziYq657RGNcGkmtxhs=
+
+Name: res/RJ.png
+SHA-256-Digest: 6nnJHLJPawB5JQyFeImf4P2YJ8Wb3hK3ZTqZQYLS2qs=
+
+Name: res/o-.png
+SHA-256-Digest: HIuqdWnTJ0byjnAEFSqPAdXn4BrM77rXq9pxRuI+Fxs=
+
+Name: res/yn.png
+SHA-256-Digest: YcAY9VrJrblbPrmjdrfdXUvsf5zFniJ0fMYoyda/e/c=
+
+Name: resources.arsc
+SHA-256-Digest: qEaChYMN2FNcoAYfbTw6myKMhgfjMQVHJja2ZnYhGHA=
+
