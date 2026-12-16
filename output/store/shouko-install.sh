@@ -109,7 +109,7 @@ qh_install() {
 		yes | pkg install git curl >/dev/null 2>&1 || true
 		echo "[*] Da cap nhat moi truong Termux."
 	else
-		echo "[!] Khong co pkg (khong phai Termux?) — van tiep tuc tai tool."
+		echo "[!] Khong co pkg (khong phai Termux?) - van tiep tuc tai tool."
 	fi
 
 	# --- Xoa sach caylapbu cu de cai lai day du (giong concac.sh goc) ---
