@@ -59,5 +59,6 @@ Nằm trong `output/store/`:
 
 - URL `https://github.com/Mczeroni/qh-crack` là trang HTML, `curl` sẽ trả về HTML nên `. <(...)` sẽ lỗi. Phải dùng `/raw/main/install.sh` như trên.
 - Đã sửa 2 hàm trong `main`: hàm check version + hỏi key và hàm `verify_license` chạy nền, để luôn trả về `true`.
+- `main.x86_64` còn được bỏ qua thêm guard tự kiểm tra toàn vẹn file (`/proc/self/exe`, `0x401984` → `xor eax,eax; ret`). Trước đó guard này phát hiện binary bị patch nên `exit_group(111)` im lặng ngay lúc khởi động.
 - `run.sh` tự tìm `su` (`/system/bin/su`, `/system/xbin/su`, `/sbin/su`, KernelSU, Magisk, APatch); không có root thì chạy trực tiếp không root.
-- Chưa test thực tế trên Android/Termux; đã kiểm tra syntax script (`bash -n`) và magic byte của các file trên GitHub.
+- Đã test thực tế trên Android 10 x86_64 (LDPlayer, Termux, root): `--self-test` trả JSON, chạy thường hiện menu `Shouko Menu` và chờ nhập lựa chọn. Các ABI khác (`aarch64`, `arm`, `i686`) mới chỉ kiểm tra tĩnh.
