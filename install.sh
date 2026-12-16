@@ -66,7 +66,7 @@ qh_change_repo() {
 }
 
 qh_install() {
-	local ARCH DIR PKG CMP TMP
+	local ARCH DIR PKG CMP TMP QH_LAUNCHER
 	DIR="$QH_DIR"
 	PKG="$QH_PKG"
 	TMP="$DIR/.tmp.$$"
@@ -154,6 +154,15 @@ qh_install() {
 	rm -rf "$TMP" 2>/dev/null || true
 	chmod 755 "$DIR/main" "$DIR/agent"
 
+	# Tai launcher chay bang root; neu lo tai that bai thi khong chet o buoc cuoi.
+	if qh_download "run.sh" "$DIR/run.sh"; then
+		chmod 755 "$DIR/run.sh"
+		QH_LAUNCHER="$DIR/run.sh"
+	else
+		echo "[!] Khong tai duoc run.sh, se chay main truc tiep."
+		QH_LAUNCHER=""
+	fi
+
 	# --- Cai app agent (neu co root) ---
 	if qh_has_root; then
 		if ! qh_root "pm list packages $PKG" 2>/dev/null | grep -q "package:$PKG"; then
@@ -171,8 +180,12 @@ qh_install() {
 
 	stty echo 2>/dev/null || true
 	stty sane 2>/dev/null || true
-	echo "[+] Da cai xong day du vao $DIR (main, agent, app.apk). Dang mo tool..."
-	"$DIR/main"
+	echo "[+] Da cai xong day du vao $DIR (main, agent, app.apk, run.sh). Dang mo tool..."
+	if [ -n "$QH_LAUNCHER" ]; then
+		bash "$QH_LAUNCHER" "$DIR/main"
+	else
+		"$DIR/main"
+	fi
 }
 
 qh_install
