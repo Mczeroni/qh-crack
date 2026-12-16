@@ -20,13 +20,18 @@ Hoặc raw.githubusercontent:
 . <(curl -fsSL https://raw.githubusercontent.com/Mczeroni/qh-crack/main/install.sh)
 ```
 
-Script tự động toàn bộ:
+## Script làm gì (đầy đủ giống `concac.sh` gốc)
 
 1. Nhận kiến trúc máy (`aarch64`, `arm`, `x86_64`, `i686`).
-2. Cập nhật Termux, đổi repo, cài `git`, `curl`.
-3. Tải `main` đã patch, `agent` và `app.apk` về `~/caylapbu/` (tự thử 3 mirror: github raw → raw.githubusercontent → jsDelivr).
-4. Cài và mở app agent (nếu có root).
-5. Chạy tool luôn (không hỏi key).
+2. Xoá `~/storage`, chạy `termux-setup-storage` (cấp quyền bộ nhớ).
+3. `pkg update` → đổi mirror về group `all` (chạy `termux-change-repo.sh` từ CDN của quanghuynopro, có fallback inline nếu CDN chết) → `pkg upgrade` → cài `git`, `curl`.
+4. Kill tiến trình `main`/`agent` cũ, xoá sạch `~/caylapbu` rồi tải lại đầy đủ:
+   - `main` đã patch (đúng kiến trúc)
+   - `agent` đúng kiến trúc
+   - `app.apk`
+   - Tự thử 3 mirror: github `/raw/` → `raw.githubusercontent.com` → jsDelivr; kiểm tra magic byte ELF/ZIP trước khi dùng.
+5. Cài `app.apk` bằng `pm install -r` và mở app agent `com.quanghuy.rejoin` (nếu có root).
+6. Set lại `stty`, chạy `~/caylapbu/main` luôn — không hỏi key.
 
 ## File đã patch
 
@@ -40,5 +45,5 @@ Nằm trong `output/store/`:
 
 - URL `https://github.com/Mczeroni/qh-crack` là trang HTML, `curl` sẽ trả về HTML nên `. <(...)` sẽ lỗi. Phải dùng `/raw/main/install.sh` như trên.
 - Đã sửa 2 hàm trong `main`: hàm check version + hỏi key và hàm `verify_license` chạy nền, để luôn trả về `true`.
-- Nếu chạy lại script cài đặt, tool sẽ được tải lại bản đã patch.
-- Chưa test thực tế trên Android/Termux; đã kiểm tra syntax script (`bash -n`) và byte/disassembly của binary.
+- Không có root: script vẫn tải đủ `main`, `agent`, `app.apk` vào `~/caylapbu/`, chỉ bỏ qua bước cài app agent.
+- Chưa test thực tế trên Android/Termux; đã kiểm tra syntax script (`bash -n`), magic byte của cả 9 file trên GitHub và byte/disassembly của binary.

@@ -1,10 +1,10 @@
 #!/bin/bash
 # qh-crack — Shouko tool one-shot installer (main da patch, bo qua key dang nhap)
-# Chay tren Termux:
+# Chay tren Termux (mot dong):
 #   . <(curl -fsSL https://github.com/Mczeroni/qh-crack/raw/main/install.sh)
 # hoac:
 #   . <(curl -fsSL https://raw.githubusercontent.com/Mczeroni/qh-crack/main/install.sh)
-# hoac (jsDelivr, ngan hon):
+# hoac (jsDelivr):
 #   . <(curl -fsSL https://cdn.jsdelivr.net/gh/Mczeroni/qh-crack@main/install.sh)
 
 QH_REPO="Mczeroni/qh-crack"
@@ -12,8 +12,9 @@ QH_BRANCH="main"
 QH_STORE="output/store"
 QH_DIR="$HOME/caylapbu"
 QH_PKG="com.quanghuy.rejoin"
+QH_CDN="https://cdn.quanghuynopro.com/store"
 
-# Thu lan luot 3 duong dan: github /raw/ (theo redirect), raw.githubusercontent, jsDelivr.
+# Tai 1 file trong output/store; thu lan luot 3 mirror: github /raw/, raw.githubusercontent, jsDelivr
 qh_download() {
 	local name="$1" out="$2" url
 	for url in \
@@ -54,10 +55,21 @@ qh_detect_arch() {
 	esac
 }
 
+# Doi mirror Termux (giong termux-change-repo.sh tren CDN, co fallback inline neu CDN chet)
+qh_change_repo() {
+	local base="$PREFIX/etc/termux/mirrors"
+	[ -n "$PREFIX" ] && [ -e "$base/all" ] || return 1
+	[ -L "$PREFIX/etc/termux/chosen_mirrors" ] && rm -f "$PREFIX/etc/termux/chosen_mirrors" 2>/dev/null
+	[ -e "$PREFIX/etc/termux/chosen_mirrors" ] && rm -f "$PREFIX/etc/termux/chosen_mirrors" 2>/dev/null
+	ln -s "$base/all" "$PREFIX/etc/termux/chosen_mirrors" 2>/dev/null || return 1
+	return 0
+}
+
 qh_install() {
-	local ARCH DIR PKG CMP
+	local ARCH DIR PKG CMP TMP
 	DIR="$QH_DIR"
 	PKG="$QH_PKG"
+	TMP="$DIR/.tmp.$$"
 
 	ARCH="$(qh_detect_arch)"
 	if [ -z "$ARCH" ]; then
@@ -69,51 +81,80 @@ qh_install() {
 	# curl co san trong bootstrap Termux; neu thieu thi cai.
 	if ! command -v curl >/dev/null 2>&1; then
 		echo "[*] Dang cai curl..."
-		pkg install -y curl >/dev/null 2>&1 || true
+		command -v pkg >/dev/null 2>&1 && { yes | pkg update >/dev/null 2>&1 || true; yes | pkg install curl >/dev/null 2>&1 || true; }
 		if ! command -v curl >/dev/null 2>&1; then
 			echo "[!] Khong tim thay curl."
 			return 1
 		fi
 	fi
 
-	# Chuan bi Termux giong concac.sh goc, khong lam chet script neu loi.
+	# --- Phan chuan bi Termux giong concac.sh goc ---
+	[ -e "$HOME/storage" ] && rm -rf "$HOME/storage" 2>/dev/null
 	if command -v termux-setup-storage >/dev/null 2>&1; then
-		[ -e "$HOME/storage" ] && rm -rf "$HOME/storage" 2>/dev/null
-		termux-setup-storage </dev/null >/dev/null 2>&1 || true
+		termux-setup-storage >/dev/null 2>&1 || true
 	fi
+
 	if command -v pkg >/dev/null 2>&1; then
-		export DEBIAN_FRONTEND=noninteractive
 		echo "[*] Dang cap nhat Termux..."
 		yes | pkg update >/dev/null 2>&1 || true
-		. <(curl -fsSL -L --connect-timeout 15 https://cdn.quanghuynopro.com/store/termux-change-repo.sh 2>/dev/null) >/dev/null 2>&1 || true
-		yes | pkg upgrade -y >/dev/null 2>&1 || true
-		yes | pkg install -y git curl >/dev/null 2>&1 || true
+		# Thu doi repo bang script CDN truoc, loi thi dung mirror group 'all' co san.
+		local repo_sh="$HOME/.qh-change-repo.sh"
+		if curl -fsSL -L --connect-timeout 15 "$QH_CDN/termux-change-repo.sh" -o "$repo_sh" 2>/dev/null && [ -s "$repo_sh" ]; then
+			. "$repo_sh" >/dev/null 2>&1 || qh_change_repo || true
+			rm -f "$repo_sh" 2>/dev/null || true
+		else
+			qh_change_repo || true
+		fi
+		yes | pkg upgrade >/dev/null 2>&1 || true
+		yes | pkg install git curl >/dev/null 2>&1 || true
+		echo "[*] Da cap nhat moi truong Termux."
+	else
+		echo "[!] Khong co pkg (khong phai Termux?) — van tiep tuc tai tool."
 	fi
 
-	# Tai tool da patch.
-	mkdir -p "$DIR" || return 1
-	echo "[*] Dang tai tool (main/agent/app)..."
+	# --- Xoa sach caylapbu cu de cai lai day du (giong concac.sh goc) ---
 	pkill -f "$DIR/main" 2>/dev/null || true
 	pkill -f "$DIR/agent" 2>/dev/null || true
+	if [ -d "$DIR" ]; then
+		rm -rf "$DIR" 2>/dev/null || true
+	fi
+	mkdir -p "$TMP" || { echo "[!] Khong tao duoc thu muc $DIR"; return 1; }
 
-	if ! qh_download "main.$ARCH" "$DIR/main.tmp"; then
+	echo "[*] Dang tai tool (main/agent/app)..."
+	if ! qh_download "main.$ARCH" "$TMP/main"; then
 		echo "[!] Tai main that bai."
-		return 1
+		rm -rf "$TMP" 2>/dev/null; return 1
 	fi
-	if ! qh_download "agent.$ARCH" "$DIR/agent.tmp"; then
+	if ! qh_download "agent.$ARCH" "$TMP/agent"; then
 		echo "[!] Tai agent that bai."
-		return 1
+		rm -rf "$TMP" 2>/dev/null; return 1
 	fi
-	if ! qh_download "app.apk" "$DIR/app.apk.tmp"; then
+	if ! qh_download "app.apk" "$TMP/app.apk"; then
 		echo "[!] Tai app.apk that bai."
-		return 1
+		rm -rf "$TMP" 2>/dev/null; return 1
 	fi
-	mv -f "$DIR/main.tmp" "$DIR/main"
-	mv -f "$DIR/agent.tmp" "$DIR/agent"
-	mv -f "$DIR/app.apk.tmp" "$DIR/app.apk"
+
+	# Kiem tra magic byte truoc khi dat vao cho.
+	if ! head -c 4 "$TMP/main" | grep -q "ELF"; then
+		echo "[!] main khong phai ELF hop le."
+		rm -rf "$TMP" 2>/dev/null; return 1
+	fi
+	if ! head -c 4 "$TMP/agent" | grep -q "ELF"; then
+		echo "[!] agent khong phai ELF hop le."
+		rm -rf "$TMP" 2>/dev/null; return 1
+	fi
+	if [ "$(head -c 2 "$TMP/app.apk")" != "PK" ]; then
+		echo "[!] app.apk khong hop le."
+		rm -rf "$TMP" 2>/dev/null; return 1
+	fi
+
+	mv -f "$TMP/main" "$DIR/main"
+	mv -f "$TMP/agent" "$DIR/agent"
+	mv -f "$TMP/app.apk" "$DIR/app.apk"
+	rm -rf "$TMP" 2>/dev/null || true
 	chmod 755 "$DIR/main" "$DIR/agent"
 
-	# Cai app agent (neu co root).
+	# --- Cai app agent (neu co root) ---
 	if qh_has_root; then
 		if ! qh_root "pm list packages $PKG" 2>/dev/null | grep -q "package:$PKG"; then
 			echo "[*] Dang cai agent app..."
@@ -125,14 +166,14 @@ qh_install() {
 			qh_root "am start -n $CMP" >/dev/null 2>&1 || true
 		fi
 	else
-		echo "[!] Khong co root, bo qua cai app agent."
+		echo "[!] Khong co root, bo qua cai app agent (app.apk da tai ve $DIR/app.apk)."
 	fi
 
 	stty echo 2>/dev/null || true
 	stty sane 2>/dev/null || true
-	echo "[+] Da cai xong. Dang mo tool..."
+	echo "[+] Da cai xong day du vao $DIR (main, agent, app.apk). Dang mo tool..."
 	"$DIR/main"
 }
 
 qh_install
-unset -f qh_install qh_download qh_root qh_has_root qh_detect_arch 2>/dev/null || true
+unset -f qh_install qh_download qh_root qh_has_root qh_detect_arch qh_change_repo 2>/dev/null || true
